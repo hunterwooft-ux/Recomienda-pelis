@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamFlix – Sistema de recomendación de películas</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--ink:#1c2333;--mut:#667085;--line:#e4e7ee;--blue:#2f5fd0;--green:#1f9d62;--grey:#9aa5b1;--red:#d9534f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  header{background:linear-gradient(135deg,#11255e,#2f5fd0);color:#fff;padding:40px 20px 56px}
+  .wrap{max-width:1040px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.2}
+  header p{margin:0;opacity:.9}
+  .tag{display:inline-block;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 12px;font-size:.8rem;margin-bottom:12px}
+  main{max-width:1040px;margin:-30px auto 40px;padding:0 20px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  h2{margin:0 0 4px;font-size:1.25rem}
+  .sub{color:var(--mut);margin:0 0 16px;font-size:.93rem}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fbfcff}
+  .kpi b{display:block;font-size:1.7rem;color:var(--green);line-height:1.2}
+  .kpi span{color:var(--mut);font-size:.88rem}
+  .charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px}
+  .chart h3{font-size:.95rem;margin:0 0 8px}
+  .bar{display:grid;grid-template-columns:150px 1fr 48px;align-items:center;gap:8px;margin:5px 0;font-size:.85rem}
+  .bar .t{height:16px;background:#eef1f6;border-radius:4px;overflow:hidden}
+  .bar .f{height:100%;border-radius:4px}
+  .bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--mut);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em}
+  tr.best td{background:#effaf4;font-weight:600}
+  .scroll{overflow-x:auto}
+  pre{max-height:380px;background:#0f172a;color:#d6e2ff;border-radius:10px;padding:14px;overflow:auto;font-size:.8rem;line-height:1.45;margin:10px 0 0}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .chip{display:inline-block;background:#eef2ff;color:#2a3f9e;border-radius:6px;padding:2px 8px;font-size:.78rem;margin:2px 3px 2px 0}
+  .grp{border:1px solid var(--line);border-radius:12px;padding:14px}
+  .grp b{font-size:1.05rem}
+  .ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  input[type=number]{width:90px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  button{padding:8px 14px;border:0;border-radius:8px;background:var(--blue);color:#fff;font:inherit;cursor:pointer}
+  button.sec{background:#e8ecf5;color:var(--ink)}
+  ol{margin:6px 0 0;padding-left:22px}
+  ol li{margin:7px 0}
+  ol small{color:var(--mut)}
+  .col h3{margin:0 0 4px;font-size:1rem}
+  .col.new{border-left:4px solid var(--green);padding-left:14px}
+  .col.old{border-left:4px solid var(--grey);padding-left:14px}
+  footer{max-width:1040px;margin:0 auto 40px;padding:0 20px;color:var(--mut);font-size:.85rem}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="tag">PIAD-428 · Artificial Intelligence with Machine Learning in Java · SENATI</span>
+  <h1>StreamFlix: sistema de recomendación de películas</h1>
+  <p>Resultados calculados por el programa Java con datos ficticios. Autora: Eyfri Belén Saico Camones.</p>
+</div></header>
+
+<main>
+  <section>
+    <h2>Resumen: sistema propuesto vs. sistema actual</h2>
+    <p class="sub" id="resumen"></p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section>
+    <h2>Comparación de modelos</h2>
+    <p class="sub">Validación cruzada de 5 folds y simulación de recomendaciones (Top-5 por usuario). Verde = modelo híbrido propuesto, gris = sistema actual.</p>
+    <div class="charts" id="charts"></div>
+  </section>
+
+  <section>
+    <h2>Validación cruzada (5-fold)</h2>
+    <p class="sub">Regresión (predecir la nota 1–5): RMSE y MAE, menor es mejor. Clasificación (¿le gusta? nota ≥ 4): precisión, recall, F1 y exactitud. P@3 = de las 3 primeras recomendaciones, cuántas gustan.</p>
+    <div class="scroll"><table id="tabla-cv"></table></div>
+  </section>
+
+  <section>
+    <h2>Árbol de decisión ID3</h2>
+    <p class="sub">Importancia de cada atributo según la ganancia de información acumulada en el árbol.</p>
+    <div class="charts"><div class="chart" id="imp"></div>
+      <div class="chart"><h3>Primeros niveles del árbol</h3><pre id="arbol"></pre></div></div>
+    <div class="two" style="margin-top:16px">
+      <div><h3 style="font-size:.95rem;margin:0 0 6px">Recorrido pre-order (nodo y luego hijos)</h3><div id="pre"></div></div>
+      <div><h3 style="font-size:.95rem;margin:0 0 6px">Recorrido post-order (hijos y luego nodo)</h3><div id="post"></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Árbol multirrama vs. árbol binario</h2>
+    <p class="sub">Misma partición de prueba (80 % entrenamiento / 20 % prueba).</p>
+    <div class="scroll"><table id="tabla-arboles"></table></div>
+  </section>
+
+  <section>
+    <h2>K-Means: grupos de usuarios (aprendizaje no supervisado)</h2>
+    <p class="sub">Agrupa usuarios con gustos parecidos sin usar etiquetas.</p>
+    <div class="two" id="grupos"></div>
+  </section>
+
+  <section>
+    <h2>Pruébalo: recomendaciones por usuario</h2>
+    <p class="sub">Elige un usuario (1–300) y compara lo que recomienda el sistema actual con el sistema propuesto. Las películas ya vistas por el usuario no se recomiendan.</p>
+    <div class="ctrl">
+      <label for="uid">Usuario</label>
+      <input type="number" id="uid" min="1" max="300" value="1">
+      <button id="go">Ver recomendaciones</button>
+      <button class="sec" id="rnd">Usuario al azar</button>
+    </div>
+    <p id="perfil" class="sub"></p>
+    <div class="two">
+      <div class="col old"><h3>Sistema actual (ranking general)</h3><ol id="lista-actual"></ol></div>
+      <div class="col new"><h3>Sistema propuesto (híbrido)</h3><ol id="lista-hibrido"></ol></div>
+    </div>
+  </section>
+</main>
+<footer>Todos los datos son ficticios y se generan con una semilla fija, por lo que los resultados se pueden reproducir ejecutando el programa Java (<code>run.bat</code> o <code>./run.sh</code>).</footer>
+
+<script src="data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const f2 = x => x.toFixed(2).replace('.', ','), f3 = x => x.toFixed(3).replace('.', ',');
+const V = DATA.validacion, S = DATA.simulacion;
+const corto = ['Sistema actual', 'Colaborativo', 'Contenido', 'Árbol', 'Híbrido'];
+const colores = ['#9aa5b1', '#6c8ed6', '#6c8ed6', '#6c8ed6', '#1f9d62'];
+
+$('resumen').textContent = `${DATA.resumen.usuarios} usuarios, ${DATA.resumen.peliculas} películas y ${DATA.resumen.calificaciones.toLocaleString('es-PE')} calificaciones ficticias.`;
+
+const redRmse = 100 * (1 - V[4].rmse / V[0].rmse);
+const mejSat = 100 * (S[4].satisfaccion / S[0].satisfaccion - 1);
+const mejMin = 100 * (S[4].minutos / S[0].minutos - 1);
+$('kpis').innerHTML = [
+  [`−${redRmse.toFixed(1).replace('.', ',')} %`, `error de predicción (RMSE: ${f3(V[0].rmse)} → ${f3(V[4].rmse)})`],
+  [`+${mejSat.toFixed(1).replace('.', ',')} %`, `satisfacción simulada (${f2(S[0].satisfaccion)} → ${f2(S[4].satisfaccion)} de 5)`],
+  [`${S[0].gustan.toFixed(1).replace('.', ',')} % → ${S[4].gustan.toFixed(1).replace('.', ',')} %`, 'recomendaciones que le gustan al usuario'],
+  [`+${mejMin.toFixed(1).replace('.', ',')} %`, `tiempo de visualización (${S[0].minutos.toFixed(1).replace('.', ',')} → ${S[4].minutos.toFixed(1).replace('.', ',')} min por recomendación)`]
+].map(k => `<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+
+function barras(titulo, valores, max, fmt) {
+  return `<div class="chart"><h3>${titulo}</h3>` + valores.map((v, i) =>
+    `<div class="bar"><span>${corto[i]}</span><div class="t"><div class="f" style="width:${100 * v / max}%;background:${colores[i]}"></div></div><span class="v">${fmt(v)}</span></div>`).join('') + '</div>';
+}
+$('charts').innerHTML =
+  barras('RMSE (menor es mejor)', V.map(x => x.rmse), 1.3, f3) +
+  barras('F1 (mayor es mejor)', V.map(x => x.f1), 1, f3) +
+  barras('Satisfacción simulada (1–5)', S.map(x => x.satisfaccion), 5, f2);
+
+const cols = [['rmse', 'RMSE'], ['mae', 'MAE'], ['precision', 'Precisión'], ['recall', 'Recall'], ['f1', 'F1'], ['exactitud', 'Exactitud'], ['p3', 'P@3']];
+$('tabla-cv').innerHTML = '<tr><th>Modelo</th>' + cols.map(c => `<th>${c[1]}</th>`).join('') + '</tr>' +
+  V.map((m, i) => `<tr${i === 4 ? ' class="best"' : ''}><td>${m.modelo}</td>` + cols.map(c => `<td>${f3(m[c[0]])}</td>`).join('') + '</tr>').join('');
+
+const maxImp = Math.max(...DATA.importancia.map(x => x.valor));
+$('imp').innerHTML = '<h3>Importancia de atributos</h3>' + DATA.importancia.map(x =>
+  `<div class="bar"><span>${x.atributo}</span><div class="t"><div class="f" style="width:${100 * x.valor / maxImp}%;background:#2f5fd0"></div></div><span class="v">${x.valor.toFixed(1).replace('.', ',')} %</span></div>`).join('');
+$('arbol').textContent = DATA.arbolTexto;
+const chips = l => l.map(t => `<span class="chip">${t}</span>`).join('');
+$('pre').innerHTML = chips(DATA.preOrden);
+$('post').innerHTML = chips(DATA.postOrden);
+
+$('tabla-arboles').innerHTML = '<tr><th>Árbol</th><th>Nodos</th><th>Exactitud</th><th>F1</th></tr>' +
+  DATA.arboles.map(a => `<tr><td>${a.nombre}</td><td>${a.nodos}</td><td>${f3(a.exactitud)}</td><td>${f3(a.f1)}</td></tr>`).join('');
+
+$('grupos').innerHTML = DATA.grupos.map((g, i) =>
+  `<div class="grp"><b>Grupo ${i + 1}</b><br>${g.usuarios} usuarios · edad media ${g.edad.toFixed(1).replace('.', ',')} años<br>Prefieren: ${chips(g.generos)}</div>`).join('');
+
+function lista(el, items) {
+  el.innerHTML = items.map(r => `<li><b>${r.t}</b> <small>· ${r.g} · ${r.a} · puntaje ${f2(r.p)}</small></li>`).join('');
+}
+function mostrar(id) {
+  id = Math.max(1, Math.min(DATA.usuariosRec.length, parseInt(id) || 1));
+  $('uid').value = id;
+  const u = DATA.usuariosRec[id - 1];
+  $('perfil').textContent = `Usuario ${u.id}: ${u.edad} años, ${u.pais}. Pertenece al grupo ${u.grupo} de K-Means.`;
+  lista($('lista-actual'), u.actual);
+  lista($('lista-hibrido'), u.hibrido);
+}
+$('go').onclick = () => mostrar($('uid').value);
+$('rnd').onclick = () => mostrar(1 + Math.floor(Math.random() * DATA.usuariosRec.length));
+$('uid').addEventListener('keydown', e => { if (e.key === 'Enter') mostrar($('uid').value); });
+mostrar(1);
+</script>
+</body>
+</html>

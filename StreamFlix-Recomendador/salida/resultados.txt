@@ -1,0 +1,161 @@
+==============================================================
+ StreamFlix - Sistema de recomendación de películas (datos ficticios)
+==============================================================
+Usuarios: 300 | Películas: 120 | Calificaciones: 8952 | Densidad: 24.9%
+Tipos de datos -> numéricos: edad, año, duración, calidad, nota (1-5), minutos | categóricos: país, género,
+  década, grupo de edad (se categorizan: duración Corta/Media/Larga; afinidad Alta/Media/Baja).
+Dato = una calificación suelta (usuario 5, película 12, nota 4). Información = lo que se deduce de
+  muchos datos (el usuario 5 prefiere Drama; la película 12 tiene promedio 3,8).
+
+--- 1. PATRONES Y CORRELACIONES ---
+Nota promedio, % de notas altas (>=4) y correlación edad-nota por género:
+  Género           Promedio     % >= 4   r(edad,nota)
+  Acción               3.16      38.1%          -0.20
+  Comedia              3.43      49.4%           0.01
+  Drama                3.33      45.4%           0.20
+  Ciencia Ficción      3.02      31.4%          -0.16
+  Terror               2.92      26.0%          -0.07
+  Romance              3.28      42.3%           0.06
+  Animación            2.78      22.3%          -0.16
+  Documental           3.35      45.0%           0.25
+Pares de géneros que suelen gustar al mismo usuario (lift > 1 = asociación positiva):
+  Acción + Terror: lift 1.12 (5 usuarios)
+  Terror + Animación: lift 1.07 (3 usuarios)
+  Drama + Documental: lift 0.87 (15 usuarios)
+  Comedia + Drama: lift 0.80 (16 usuarios)
+Correlación duración de la película vs. nota: r = -0.02
+Correlación nota vs. fracción de la película vista: r = 0.73
+
+--- 2. ESTRUCTURA RECURSIVA DEL CATÁLOGO (taxonomía) ---
+  Catálogo (120)
+    Entretenimiento (48)
+      Acción (15)
+      Comedia (14)
+      Animación (19)
+    Emocional (33)
+      Drama (14)
+      Romance (19)
+    Fantasía y suspenso (29)
+      Ciencia Ficción (12)
+      Terror (17)
+    Realidad (10)
+      Documental (10)
+Ruta de 'Ciencia Ficción': [Catálogo, Fantasía y suspenso, Ciencia Ficción]
+
+--- 3. VALIDACIÓN CRUZADA (5-fold) ---
+Regresión (predecir la nota 1-5): RMSE y MAE | Clasificación (¿le gusta? nota>=4): precisión, recall, F1, exactitud
+Modelo                             RMSE         MAE          Precisión  Recall     F1         Exactitud  P@3       
+Sistema actual (ranking general)   1.003±0.009  0.829±0.007  0.509      0.151      0.233      0.630      0.434     
+Filtrado colaborativo              0.922±0.009  0.745±0.008  0.667      0.490      0.565      0.720      0.533     
+Basado en contenido                0.808±0.012  0.648±0.013  0.768      0.712      0.739      0.813      0.595     
+Árbol de decisión                  1.235±0.007  1.010±0.005  0.810      0.613      0.698      0.803      0.578     
+Híbrido (propuesto)                0.812±0.007  0.652±0.008  0.823      0.600      0.694      0.803      0.592     
+RMSE por fold (híbrido): [0.812, 0.811, 0.812, 0.801, 0.824]
+Reducción del RMSE del híbrido vs. sistema actual: 19.0%
+
+--- 4. ÁRBOL DE DECISIÓN (ID3) ---
+Nodos: 242 | Profundidad: 4
+Importancia de atributos:
+  afinidadGenero    87.9%
+  grupoEdad          4.5%
+  calidadPelicula    3.3%
+  genero             1.7%
+  duracion           1.5%
+  decada             1.3%
+Primeros niveles del árbol:
+[afinidadGenero = Alta]
+   [calidadPelicula = Baja]
+      -> P(le gusta)=0.70  (n=523)
+   [calidadPelicula = Media]
+      -> P(le gusta)=0.85  (n=2066)
+[afinidadGenero = Baja]
+   [calidadPelicula = Baja]
+      -> P(le gusta)=0.04  (n=1451)
+   [calidadPelicula = Media]
+      -> P(le gusta)=0.10  (n=2156)
+[afinidadGenero = Desconocida]
+   [genero = Acción]
+      -> P(le gusta)=0.13  (n=31)
+   [genero = Animación]
+      -> P(le gusta)=0.08  (n=13)
+   [genero = Ciencia Ficción]
+      -> P(le gusta)=0.11  (n=47)
+   [genero = Comedia]
+      -> P(le gusta)=0.06  (n=34)
+   [genero = Documental]
+      -> P(le gusta)=0.11  (n=62)
+   [genero = Drama]
+      -> P(le gusta)=0.21  (n=29)
+   [genero = Romance]
+      -> P(le gusta)=0.06  (n=18)
+   [genero = Terror]
+      -> P(le gusta)=0.08  (n=24)
+[afinidadGenero = Media]
+   [genero = Acción]
+      -> P(le gusta)=0.36  (n=354)
+   [genero = Animación]
+      -> P(le gusta)=0.38  (n=282)
+   [genero = Ciencia Ficción]
+      -> P(le gusta)=0.26  (n=235)
+   [genero = Comedia]
+      -> P(le gusta)=0.38  (n=363)
+   [genero = Documental]
+      -> P(le gusta)=0.28  (n=207)
+   [genero = Drama]
+      -> P(le gusta)=0.40  (n=313)
+   [genero = Romance]
+      -> P(le gusta)=0.44  (n=365)
+   [genero = Terror]
+      -> P(le gusta)=0.30  (n=379)
+
+Recorridos recursivos del árbol (primeros 8 nodos):
+  Pre-order : [afinidadGenero, calidadPelicula, genero, duracion, Hoja(P=0.63, n=16), Hoja(P=0.44, n=25), Hoja(P=0.76, n=38), decada]
+  Post-order: [Hoja(P=0.63, n=16), Hoja(P=0.44, n=25), Hoja(P=0.76, n=38), duracion, Hoja(P=0.67, n=69), Hoja(P=0.69, n=51), Hoja(P=0.80, n=56), decada]
+
+--- 4B. ÁRBOL MULTIRRAMA vs ÁRBOL BINARIO (80 % entrenamiento / 20 % prueba) ---
+  Multirrama (ID3)   nodos=206  exactitud=0.825 precisión=0.795 recall=0.704 F1=0.747
+  Binario            nodos=61   exactitud=0.814 precisión=0.772 recall=0.698 F1=0.733
+Primeras preguntas del árbol binario:
+¿afinidadGenero = Alta?
+ Sí:
+   ¿calidadPelicula = Baja?
+    Sí:
+      -> P(le gusta)=0.70 (n=410)
+    No:
+      -> P(le gusta)=0.84 (n=1708)
+ No:
+   ¿afinidadGenero = Media?
+    Sí:
+      -> P(le gusta)=0.34 (n=2020)
+    No:
+      -> P(le gusta)=0.09 (n=3023)
+
+--- 5. SIMULACIÓN: SATISFACCIÓN Y TIEMPO DE VISUALIZACIÓN (Top-5 por usuario) ---
+Sistema                              Satisfacción  % gustan(>=4) Min. vistos/rec.   ms/usuario
+Sistema actual (ranking general)             3.27          25.5%             84.0          0.1
+Filtrado colaborativo                        4.09          78.7%            104.3          1.7
+Basado en contenido                          4.27          90.1%            109.0          0.0
+Árbol de decisión                            4.16          81.6%            108.7          0.0
+Híbrido (propuesto)                          4.27          90.6%            109.5          1.1
+Mejora de satisfacción (híbrido vs. actual): +30.8% | Mejora de tiempo visto: +30.4%
+
+--- 6. EJEMPLO: RECOMENDACIONES PARA EL USUARIO 1 ---
+Usuario 1: 50 años, Colombia. Rama favorita: [Catálogo, Realidad, Documental]
+Sistema actual:
+  El Perdido Refugio         Comedia          3.69
+  El Frágil Destino          Drama            3.66
+  El Último Viaje            Comedia          3.61
+  El Lejano Misterio         Documental       3.61
+  El Oscuro Camino           Comedia          3.59
+Sistema propuesto (híbrido):
+  El Último Camino           Romance          4.28
+  El Dorado Código           Romance          4.23
+  El Eterno Misterio         Romance          4.22
+  El Infinito Horizonte      Romance          4.19
+  El Último Legado           Romance          4.19
+
+--- 7. APRENDIZAJE NO SUPERVISADO: K-MEANS (k = 3) SOBRE LOS GUSTOS DE LOS USUARIOS ---
+  Grupo 1: 99 usuarios, edad media 48.0, géneros preferidos: Drama (4.14) y Documental (3.28)
+  Grupo 2: 97 usuarios, edad media 37.8, géneros preferidos: Romance (3.31) y Ciencia Ficción (3.25)
+  Grupo 3: 104 usuarios, edad media 43.5, géneros preferidos: Comedia (3.87) y Documental (3.45)
+Clasificación (árbol: ¿le gusta?) y regresión (nota 1-5) son aprendizaje SUPERVISADO; K-Means agrupa sin etiquetas.
